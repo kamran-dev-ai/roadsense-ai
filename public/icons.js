@@ -1,4 +1,10 @@
 const icons = {
+  compare: 'M3 4h7v16H3zM14 4h7v16h-7z',
+  keyboard:
+    'M2 5h20v14H2zM6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8',
+  print: 'M6 9V3h12v6m0 9h3V9H3v9h3m0-4h12v7H6zM17 11h1',
+  back: 'M5 5v14M19 5 9 12l10 7z',
+  forward: 'M19 5v14M5 5l10 7-10 7z',
   monitor:
     'M8 3H4a1 1 0 0 0-1 1v4m13-5h4a1 1 0 0 1 1 1v4M3 16v4a1 1 0 0 0 1 1h4m8 0h4a1 1 0 0 0 1-1v-4M7 8h10v8H7z',
   chart: 'M4 4v16h17M9 15v-4m5 4V5m5 10V8',

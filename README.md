@@ -19,7 +19,17 @@ On Windows, `py run.py` also works. A browser tab opens automatically. Python 3 
 3. Adjust the score slider, hide boxes or save a labeled PNG. Counts refer to the current frame, not unique potholes throughout the clip.
 4. Open **Analytics** to rank models, inspect loss at each epoch and activate the selected detector. In **History**, review sampled frames and export filtered results as CSV. Camera mode requires localhost or HTTPS and browser permission. Use recorded footage or a stationary camera. Never use this demo while driving.
 
-History keeps up to 120 snapshots in memory, sampling once per analyzed video second. Use Settings to disable logging. Refresh the page to clear the session. Input media stays in your browser. The browser analyzes sampled frames as fast as the device allows. Browser resizing and video compression can change predictions slightly.
+## Present on a laptop
+- Choose **Present** or press **P** to show the frame, model name, box count and top score full screen. Press **Esc** to leave. The keyboard icon lists shortcuts.
+- Use **Space** to pause, the arrow keys to step half a second, **B** to toggle boxes, and **S** to save a frame to History.
+- Click a pothole in the list to see its crop, dimensions in image pixels and all four model scores. These scores describe the selected proposal. They do not measure physical size or severity.
+- Press **C** or select **Compare** to freeze the current frame. Choose two models and save a side-by-side PNG. Each uses its validation cutoff. Agreement counts shared proposal IDs, even if two boxes cover the same pothole.
+- **REC** records the rendered frames without audio on supported browsers. Stop to download the clip. Test the browser on the presentation laptop before class. Frame rate depends on the device.
+
+## Settings and review
+Settings saves the default model, preferred camera, theme, overlay color, line weight and style, score labels and snapshot preferences on this browser. Camera changes apply on the next start. Sensitive mode uses 5%, Balanced uses each model's validation threshold, and Strict uses 75%.
+
+History holds up to 120 snapshots in tab memory. Set the automatic interval to 1, 2, 5 or 10 seconds, or turn it off and save manually. Filter results and print a report or export CSV. Refresh the page to clear snapshots. Media stays in the browser. Browser resizing and compression can change predictions slightly.
 
 ## Experiment report
 The frozen detector is [tahaUgan's 320-pixel YOLO11n](https://huggingface.co/tahaUgan/pothole-yolo11n). Its weights were supplied pretrained. We trained the second stage ourselves using the [Make ML Potholes Dataset via Andrew MVD](https://www.kaggle.com/datasets/andrewmvd/pothole-detection). The dataset has 665 labeled images. Similar images are grouped by 64-bit difference hash within Hamming distance five before a seeded group split. We used 465 training, 100 validation and 100 test images. Hash grouping cannot guarantee independent scenes or exclude overlap with YOLO pretraining.

@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#0d0f12" />
     <link rel="icon" href="mark.svg" />
     <title>RoadSense AI · Road inspection</title>
-    <link rel="stylesheet" href="style.css?v=2" />
+    <link rel="stylesheet" href="style.css?v=3" />
   </head>
   <body>
     <header>
@@ -20,11 +20,20 @@
         </div>
         <nav aria-label="Workspace">
           <button class="active" id="lab" data-icon="monitor">Detector</button>
-          <button id="study" data-icon="chart">Analytics</button>
+          <button id="duel" data-icon="compare">Compare</button
+          ><button id="study" data-icon="chart">Analytics</button>
           <button id="history" data-icon="history">History</button>
+          <button id="mobileprefs" data-icon="settings">Settings</button>
         </nav>
         <div class="inline">
-          <span id="state" role="status">Loading…</span
+          <button
+            id="help"
+            class="square"
+            title="Keyboard shortcuts"
+            aria-label="Keyboard shortcuts"
+            data-icon="keyboard"
+          ></button
+          ><span id="state" role="status">Loading…</span
           ><button
             class="square"
             id="prefs"
@@ -38,9 +47,13 @@
     <main class="wrap">
       <section id="detector">
         <div class="top">
-          <div><h1>Pothole detection</h1></div>
+          <div>
+            <div class="eyebrow"><span></span> Road inspection</div>
+            <h1>Pothole detection</h1>
+          </div>
           <div class="actions">
-            <button id="camera" data-icon="camera">Live camera</button>
+            <button id="present" data-icon="expand">Present</button
+            ><button id="camera" data-icon="camera">Live camera</button>
             <button id="upload" data-icon="upload" class="primary">
               Upload media
             </button>
@@ -67,6 +80,16 @@
                   data-icon="save"
                 ></button>
               </div>
+              <div id="hud">
+                <div class="row">
+                  <b data-icon="monitor">RoadSense AI</b
+                  ><button id="leave" data-icon="close">Exit</button>
+                </div>
+                <div class="hudStats">
+                  <span id="hudModel"></span><span id="hudCount"></span
+                  ><span id="hudScore"></span>
+                </div>
+              </div>
               <div class="controls">
                 <button
                   id="play"
@@ -82,7 +105,28 @@
                   step=".01"
                   value="0"
                   aria-label="Video position"
-                /><button id="rate" title="Playback speed">1×</button
+                /><button
+                  id="back"
+                  class="step"
+                  title="Back 0.5 seconds"
+                  aria-label="Back 0.5 seconds"
+                  data-icon="back"
+                ></button>
+                <button
+                  id="forward"
+                  class="step"
+                  title="Forward 0.5 seconds"
+                  aria-label="Forward 0.5 seconds"
+                  data-icon="forward"
+                ></button
+                ><button
+                  id="recVideo"
+                  title="Record annotated video"
+                  aria-label="Record annotated video"
+                  aria-pressed="false"
+                >
+                  <i></i><span>REC</span></button
+                ><button id="rate" title="Playback speed">1×</button
                 ><button
                   id="full"
                   data-icon="expand"
@@ -124,6 +168,11 @@
                   <option value="Decision tree">YOLO11n + Decision tree</option>
                 </select>
               </div>
+              <div class="presets" id="presets">
+                <button data-preset="sensitive">Sensitive</button
+                ><button data-preset="balanced">Balanced</button
+                ><button data-preset="strict">Strict</button>
+              </div>
               <div class="row">
                 <label for="threshold">Confidence threshold</label
                 ><output id="level">33%</output>
@@ -148,6 +197,21 @@
             </article>
           </aside>
         </div>
+        <article class="signal">
+          <div class="row">
+            <h2 data-icon="spark">Detection activity</h2>
+            <div class="inline">
+              <small id="samples"></small
+              ><button id="savePoint" data-icon="bookmark" class="text">
+                Save frame
+              </button>
+            </div>
+          </div>
+          <div class="activityStream">
+            <div id="trace"></div>
+            <div id="frameRoll"></div>
+          </div>
+        </article>
         <div class="row scenehead">
           <h2 data-icon="film">Sample scenes</h2>
           <button id="demo" class="text" data-icon="reset">
@@ -155,6 +219,33 @@
           </button>
         </div>
         <div id="scenes"></div>
+      </section>
+      <section id="comparePage" hidden>
+        <div class="top">
+          <div>
+            <div class="eyebrow"><span></span> Frame analysis</div>
+            <h1>Model comparison</h1>
+          </div>
+          <div class="actions">
+            <button id="changeFrame" data-icon="monitor">Change frame</button
+            ><button class="primary" id="exportPair" data-icon="save">
+              Save comparison
+            </button>
+          </div>
+        </div>
+        <div class="pair" id="pair"></div>
+        <article class="delta">
+          <div class="row">
+            <h2 data-icon="layers">Detection agreement</h2>
+            <small>Same frame</small>
+          </div>
+          <div class="agreement">
+            <div><strong id="leftOnly"></strong>Only A</div>
+            <div><strong id="shared"></strong>Both models</div>
+            <div><strong id="rightOnly"></strong>Only B</div>
+          </div>
+          <div class="matchbar"><span></span><span></span><span></span></div>
+        </article>
       </section>
       <section id="report" hidden>
         <div class="top">
@@ -271,12 +362,21 @@
             </button>
           </div>
         </div>
+        <article class="summary">
+          <div><small>Frames</small><strong id="nFrames">0</strong></div>
+          <div>
+            <small>With detections</small><strong id="positiveFrames">0</strong>
+          </div>
+          <div><small>Peak count</small><strong id="peak">0</strong></div>
+          <button id="print" data-icon="print">Print report</button>
+        </article>
         <div class="row filters">
           <span id="logcount"></span
           ><select id="filter" aria-label="Filter history">
             <option>All frames</option>
             <option>With detections</option>
             <option>No detections</option>
+            <option>Saved frames</option>
           </select>
         </div>
         <div id="gallery"></div>
@@ -287,6 +387,50 @@
         ><a href="credits.html">Credits ↗</a>
       </footer>
     </main>
+    <dialog id="clip">
+      <div class="row">
+        <h2 data-icon="film">Recorded clip</h2>
+        <button
+          class="square"
+          data-close
+          data-icon="close"
+          aria-label="Close"
+        ></button>
+      </div>
+      <video id="outputVideo" playsinline controls></video
+      ><a class="btn primary" id="clipDownload" data-icon="save"
+        >Download video</a
+      >
+    </dialog>
+    <dialog id="shortcuts">
+      <div class="row">
+        <h2 data-icon="keyboard">Keyboard shortcuts</h2>
+        <button
+          class="square"
+          data-close
+          data-icon="close"
+          aria-label="Close"
+        ></button>
+      </div>
+      <div id="keylist"></div>
+    </dialog>
+    <dialog id="inspect">
+      <div class="row">
+        <h2 id="boxTitle">Pothole</h2>
+        <button
+          class="square"
+          data-close
+          data-icon="close"
+          aria-label="Close"
+        ></button>
+      </div>
+      <img id="detailImage" alt="Selected road patch" />
+      <div class="row">
+        <h2>Model scores</h2>
+        <small id="dimensions"></small>
+      </div>
+      <div id="detailScores"></div>
+    </dialog>
     <dialog id="settings">
       <div class="row">
         <h2 data-icon="settings">Settings</h2>
@@ -297,36 +441,85 @@
           aria-label="Close"
         ></button>
       </div>
-      <div class="row switch">
-        <label for="record">Session history</label
-        ><button
-          role="switch"
-          id="record"
-          aria-label="Session history"
-          aria-checked="true"
-        ></button>
+      <div class="preferenceBody">
+        <div class="prefGroup">Detection</div>
+        <label for="initialModel">Default model</label>
+        <div class="select" data-icon="chip">
+          <select id="initialModel"></select>
+        </div>
+        <div class="row pref">
+          <label for="cameraChoice">Preferred camera</label
+          ><select id="cameraChoice">
+            <option value="environment">Rear</option>
+            <option value="user">Front</option>
+          </select>
+        </div>
+        <div class="prefGroup">Overlay</div>
+        <div class="row pref">
+          <label for="palette">Box color</label>
+          <div id="palette" role="group" aria-label="Box color"></div>
+        </div>
+        <div class="row pref">
+          <label for="lineStyle">Box style</label
+          ><select id="lineStyle">
+            <option value="full">Outline</option>
+            <option value="corners">Corners</option>
+          </select>
+        </div>
+        <div class="row pref">
+          <label for="weight">Line weight</label
+          ><select id="weight">
+            <option value="0.65">Thin</option>
+            <option value="1">Regular</option>
+            <option value="1.65">Bold</option>
+          </select>
+        </div>
+        <div class="row pref">
+          <label for="labels">Show scores</label
+          ><button
+            role="switch"
+            id="labels"
+            aria-label="Show scores"
+            aria-checked="true"
+          ></button>
+        </div>
+        <div class="prefGroup">Session</div>
+        <div class="row pref">
+          <label for="record">Auto snapshots</label
+          ><button
+            role="switch"
+            id="record"
+            aria-label="Auto snapshots"
+            aria-checked="true"
+          ></button>
+        </div>
+        <div class="row pref">
+          <label for="interval">Capture interval</label
+          ><select id="interval">
+            <option value="1">1 second</option>
+            <option value="2">2 seconds</option>
+            <option value="5">5 seconds</option>
+            <option value="10">10 seconds</option>
+          </select>
+        </div>
+        <small
+          >Up to 120 frames in memory. Refreshing clears the session.</small
+        >
+        <div class="row pref">
+          <label for="light">Light mode</label
+          ><button
+            role="switch"
+            id="light"
+            aria-label="Light mode"
+            aria-checked="false"
+          ></button>
+        </div>
       </div>
-      <small
-        >Keep up to 120 snapshots in this tab, one per video second. Refresh to
-        erase.</small
-      >
-      <div class="row switch">
-        <label for="labels">Show box scores</label
-        ><button
-          role="switch"
-          id="labels"
-          aria-label="Show box scores"
-          aria-checked="true"
-        ></button>
-      </div>
-      <div class="row switch">
-        <label for="light">Light appearance</label
-        ><button
-          role="switch"
-          id="light"
-          aria-label="Light appearance"
-          aria-checked="false"
-        ></button>
+      <div class="row prefsFooter">
+        <button id="restore" data-icon="reset">Reset all</button
+        ><button id="donePrefs" class="primary" data-icon="check" data-close>
+          Done
+        </button>
       </div>
     </dialog>
     <dialog id="review">
@@ -355,8 +548,9 @@
         ><button id="erase" class="primary">Clear history</button>
       </div>
     </dialog>
-    <script src="icons.js?v=2"></script>
+    <script src="icons.js?v=3"></script>
     <script src="ort.wasm.min.js"></script>
-    <script src="app.js?v=2"></script>
+    <script src="app.js?v=3"></script>
+    <script src="studio.js?v=3"></script>
   </body>
 </html>

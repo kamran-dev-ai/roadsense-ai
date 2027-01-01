@@ -118,8 +118,12 @@ function thumbnail(
 // Draw boxes on a clean copy of the current frame, keeping score tags apart.
 function paint() {
   if (!media || !ready) return
-  const W = (canvas.width = frame.width),
-    H = (canvas.height = frame.height)
+  const W = frame.width,
+    H = frame.height
+  if (canvas.width !== W || canvas.height !== H) {
+    canvas.width = W
+    canvas.height = H
+  }
   ctx.drawImage(frame, 0, 0)
   const key = keys[$('model').value]
   const found = boxes
@@ -134,8 +138,9 @@ function paint() {
     10,
     Math.round(W / (canvas.clientWidth < 500 ? 37 : 46)),
   )
+  refreshHUD(found)
   const used = []
-  ctx.lineWidth = Math.max(2, size / 7)
+  ctx.lineWidth = Math.max(1.4, (size / 7) * Number($('weight').value))
   ctx.font = 'bold ' + size + 'px Arial'
   found.forEach((b, i) => {
     const score = percent(b[key])
@@ -144,8 +149,9 @@ function paint() {
       w = (b.r - b.l) * W,
       h = (b.b - b.t) * H
     if (i < 24) {
-      const el = document.createElement('div')
+      const el = document.createElement('button')
       el.className = 'hit'
+      el.onclick = () => inspectBox(b, i)
       el.innerHTML =
         '<img alt=""><div>Pothole ' +
         String(i + 1).padStart(2, '0') +
@@ -163,13 +169,14 @@ function paint() {
         Math.max(1, w),
         Math.max(1, h),
       )
+      el.insertAdjacentHTML('beforeend', icon('next'))
       $('list').append(el)
     }
     if (!show) return
-    ctx.strokeStyle = '#ff7438'
-    ctx.fillStyle = '#ff682814'
+    ctx.strokeStyle = boxColor
+    ctx.fillStyle = boxColor + '16'
     ctx.fillRect(x, y, w, h)
-    ctx.strokeRect(x, y, w, h)
+    outline(ctx, x, y, w, h)
     if (!enabled('labels')) return
     const width = ctx.measureText(score).width + size,
       height = size * 1.47
@@ -194,7 +201,7 @@ function paint() {
     if (!place) return
     const [a, c] = place
     used.push([a, c, a + width, c + height])
-    ctx.fillStyle = '#ff793e'
+    ctx.fillStyle = boxColor
     ctx.beginPath()
     ctx.roundRect(a, c, width, height, size * 0.18)
     ctx.fill()
@@ -204,16 +211,17 @@ function paint() {
   if (found.length > 24) $('list').append('Showing top 24 scores')
 }
 // History stays in memory. Never include a user file name in CSV rows.
-function capture(foundTime) {
-  if (!enabled('record') || !ready || $('detector').hidden) return
+function capture(foundTime, saved = false) {
+  if ((!saved && !enabled('record')) || !ready || $('detector').hidden) return
   const t = Math.floor(foundTime),
-    token = version + '-' + t
-  if (lastHit === token) return
-  lastHit = token
+    token = version + '-' + Math.floor(t / Number($('interval').value))
+  if (!saved && lastHit === token) return
+  if (!saved) lastHit = token
   const width = Math.min(720, canvas.width),
     height = Math.round((width * canvas.height) / canvas.width)
   entries.unshift({
     id: ++cursor,
+    saved,
     source: srcKind,
     second: t,
     model: $('model').value,
@@ -223,11 +231,15 @@ function capture(foundTime) {
     ms: parseInt($('speed').textContent),
     src: thumbnail(canvas, width, height),
   })
-  if (entries.length > 120) entries.pop()
+  if (entries.length > 120) {
+    const oldest = entries.findLastIndex((e) => !e.saved)
+    entries.splice(oldest < 0 ? 120 : oldest, 1)
+  }
+  activity()
   if (!$('log').hidden) renderLog()
 }
 async function analyze() {
-  if (!session || !media) return
+  if (!session || !media || media === frame) return
   if (busy) {
     pending = true
     return
@@ -236,15 +248,17 @@ async function analyze() {
   busy = true
   const current = version
   try {
-    frameTime = media === video ? video.currentTime : 0
+    const timestamp = media === video ? video.currentTime : 0
     const w = media.videoWidth || media.naturalWidth,
       h = media.videoHeight || media.naturalHeight
     const scale = Math.min(1, 1280 / Math.max(w, h))
-    frame.width = Math.max(1, Math.round(w * scale))
-    frame.height = Math.max(1, Math.round(h * scale))
-    fc.drawImage(media, 0, 0, frame.width, frame.height)
+    stageFrame.width = Math.max(1, Math.round(w * scale))
+    stageFrame.height = Math.max(1, Math.round(h * scale))
+    stageFrame
+      .getContext('2d')
+      .drawImage(media, 0, 0, stageFrame.width, stageFrame.height)
     ic.imageSmoothingQuality = 'high'
-    ic.drawImage(frame, 0, 0, 320, 320)
+    ic.drawImage(stageFrame, 0, 0, 320, 320)
     const pixels = ic.getImageData(0, 0, 320, 320).data,
       x = new Float32Array(307200)
     for (let i = 0; i < 102400; i++)
@@ -254,6 +268,10 @@ async function analyze() {
       [session.inputNames[0]]: new ort.Tensor('float32', x, [1, 3, 320, 320]),
     })
     if (current !== version) return
+    frameTime = timestamp
+    frame.width = stageFrame.width
+    frame.height = stageFrame.height
+    fc.drawImage(stageFrame, 0, 0)
     $('speed').textContent = Math.round(performance.now() - start) + ' ms'
     boxes = decode(out[session.outputNames[0]].data)
     $('state').textContent =
@@ -278,7 +296,9 @@ function fail(msg, e) {
   console.error(e)
 }
 function reset() {
+  finishRecording()
   ready = false
+  $('savePoint').disabled = $('save').disabled = $('duel').disabled = true
   version++
   media = null
   boxes = []
@@ -307,7 +327,8 @@ function reset() {
 function controls(type, caption, movie) {
   srcKind = type
   $('source').textContent = caption
-  $('rate').disabled = !movie
+  $('recVideo').disabled = type === 'PHOTO' || !canRecord
+  $('back').disabled = $('forward').disabled = $('rate').disabled = !movie
   video.playbackRate = 1
   $('rate').textContent = '1×'
   markScene()
@@ -368,7 +389,7 @@ $('camera').onclick = async () => {
   let device
   try {
     device = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: 'environment' } },
+      video: { facingMode: { ideal: $('cameraChoice').value } },
       audio: false,
     })
     if (id !== version || $('detector').hidden) {
@@ -405,6 +426,7 @@ video.onplay = () => {
 }
 video.onpause = () => {
   $('play').innerHTML = icon('play')
+  finishRecording()
   if (media === video) analyze()
 }
 video.onloadeddata = () => {
@@ -435,6 +457,7 @@ $('boxes').onclick = () => {
 }
 $('threshold').oninput = () => {
   fill('threshold')
+  updatePreset()
   $('level').textContent = $('threshold').value + '%'
   paint()
 }
@@ -517,11 +540,10 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') $('screen').classList.remove('expanded')
 })
 $('default').onclick = () => {
-  $('model').value = 'ANN'
+  $('model').value = $('initialModel').value
   $('model').onchange()
   show = true
   toggle('boxes', true)
-  toggle('labels', true)
   paint()
 }
 $('prefs').onclick = () => $('settings').showModal()
@@ -539,11 +561,23 @@ $('labels').onclick = () => {
 }
 function tab(which) {
   if (which !== 'lab') {
-    if (stream) sample()
-    else video.pause()
+    finishRecording()
+    if (stream) {
+      version++
+      pending = false
+      video.pause()
+      stream.getTracks().forEach((t) => t.stop())
+      stream = null
+      video.srcObject = null
+      media = frame
+      $('camera').lastChild.textContent = 'Live camera'
+      controls('PHOTO', 'Camera · Snapshot', false)
+      $('state').textContent = 'Ready'
+    } else video.pause()
   }
   for (const [id, pane] of Object.entries({
     lab: 'detector',
+    duel: 'comparePage',
     study: 'report',
     history: 'log',
   })) {
@@ -552,6 +586,7 @@ function tab(which) {
     $(id).setAttribute('aria-current', id === which ? 'page' : 'false')
   }
   if (which === 'lab' && media === video && video.paused && !ready) analyze()
+  if (which === 'duel') openCompare()
   if (which === 'history') renderLog()
   if (which === 'study') {
     $('compare').value = $('model').value
@@ -559,18 +594,24 @@ function tab(which) {
   }
   window.scrollTo(0, 0)
 }
-for (const id of ['lab', 'study', 'history']) $(id).onclick = () => tab(id)
+for (const id of ['lab', 'duel', 'study', 'history'])
+  $(id).onclick = () => tab(id)
 window.addEventListener('pagehide', () => {
   if (stream) sample()
 })
 function filtered() {
   const i = $('filter').selectedIndex
   return entries.filter(
-    (x) => i === 0 || (i === 1 ? x.count > 0 : x.count === 0),
+    (x) =>
+      i === 0 || (i === 3 ? x.saved : i === 1 ? x.count > 0 : x.count === 0),
   )
 }
 function renderLog() {
   const items = filtered()
+  $('nFrames').textContent = items.length
+  $('positiveFrames').textContent = items.filter((e) => e.count > 0).length
+  $('peak').textContent = Math.max(0, ...items.map((e) => e.count))
+  $('print').disabled = !items.length
   $('gallery').replaceChildren()
   $('clear').disabled = !entries.length
   $('csv').disabled = !items.length
@@ -581,7 +622,7 @@ function renderLog() {
       '<div class="empty">No snapshots for this view.</div>'
   for (const x of items) {
     const card = document.createElement('button')
-    const title = x.source + ' · ' + time(x.second)
+    const title = (x.saved ? '★ ' : '') + x.source + ' · ' + time(x.second)
     card.className = 'snap'
     card.innerHTML =
       '<img alt=""><div>' +
@@ -592,21 +633,18 @@ function renderLog() {
       x.count +
       ' detected</small></div>'
     card.firstChild.src = x.src
-    card.onclick = () => {
-      $('still').src = $('download').href = x.src
-      $('download').download = 'RoadSense-' + x.id + '.jpg'
-      $('detail').textContent =
-        x.model + ' · ' + x.threshold + '% cutoff · ' + x.ms + ' ms'
-      $('review').showModal()
-    }
+    card.onclick = () => previewEntry(x)
     $('gallery').append(card)
   }
 }
 $('clear').onclick = () => $('confirm').showModal()
 $('erase').onclick = () => {
   entries = []
+  activity()
   lastHit = ''
   renderLog()
+  $('still').removeAttribute('src')
+  $('download').removeAttribute('href')
   $('confirm').close()
 }
 $('filter').onchange = renderLog
@@ -720,6 +758,7 @@ $('epochrange').oninput = () => {
   fill('epochrange')
 }
 async function start() {
+  initStudio()
   fill('threshold')
   sample()
   experiment = await (await fetch('experiment.json')).json()
@@ -745,9 +784,11 @@ async function start() {
   })
   analyze()
 }
-start().catch((e) =>
-  fail(
-    'Could not load the model. Use the hosted link or a local HTTP server.',
-    e,
+window.addEventListener('DOMContentLoaded', () =>
+  start().catch((e) =>
+    fail(
+      'Could not load the model. Use the hosted link or a local HTTP server.',
+      e,
+    ),
   ),
 )
