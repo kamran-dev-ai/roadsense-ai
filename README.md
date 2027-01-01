@@ -1,4 +1,6 @@
 # RoadSense AI
+[Open the live detector](https://roadsense-ai-nu.vercel.app/) · [Training notebook](RoadSense.ipynb) · [Annotated demo](RoadSense-demo.mp4)
+
 **Semester 5 · Machine Learning and Artificial Neural Networks**
 
 Can a learned second stage improve a pretrained pothole detector? This project compares three trained classifiers using identical object proposals. It includes a browser demo, CPU training, a notebook with results, and a short annotated video.
