@@ -1,65 +1,362 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="data:,"><title>RoadSense AI · Pothole detection lab</title>
-<link rel="stylesheet" href="style.css">
-<header><div class="wrap bar">
-<div class="logo"><svg width="38" height="38" viewBox="0 0 40 40"><rect width="40" height="40" rx="10" fill="#ffcd30"/><path d="M6 32 15 8h10l9 24" fill="#191b1b"/><path d="M20 9v5m0 4v5m0 4v6" stroke="#ffcd30" stroke-width="2.4"/></svg>RoadSense <b>AI</b></div>
-<nav><button class="active" id="lab">Detector</button><button id="study">Experiment</button></nav>
-<span class="tag">ML + ANN &nbsp; / &nbsp; SEM 05</span>
-</div></header>
-<main class="wrap">
-<section id="detector">
-<div class="top"><div><small><i></i> COMPUTER VISION LAB</small><h1>Pothole detection</h1></div>
-<div class="actions">
-<button id="demo">Sample</button>
-<button id="upload"><svg viewBox="0 0 24 24"><path d="M4 15v5h16v-5M12 16V3m-6 6 6-6 6 6"/></svg>Upload</button>
-<button id="camera" class="yellow"><svg viewBox="0 0 24 24"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></svg>Camera</button>
-<input id="file" hidden type="file" accept="video/*,image/*"></div></div>
-<div class="grid">
-<div><div class="screen">
-<div class="stage"><video playsinline muted preload="auto" style="position:absolute;width:1px;height:1px;opacity:.01"></video><canvas width="960" height="630" aria-label="Road image with predicted pothole boxes"></canvas>
-<span class="source" id="source">SAMPLE CLIP</span></div>
-<div class="controls"><button id="play" aria-label="Play or pause">&#9654;&#xfe0e;</button><input id="seek" type="range" min="0" max="12" step=".01" value="0" aria-label="Video position"><span id="clock">0:00 / 0:12</span><button id="save" title="Save annotated frame" aria-label="Save annotated frame"><svg viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 3v12m-6-6 6 6 6-6"/></svg></button></div>
-</div><p class="caption" id="caption">Sample clip made from four road photos. Try your own photo or video.</p></div>
-<aside>
-<div class="row"><h2>Frame analysis</h2><span id="state" role="status">Loading…</span></div>
-<div class="stats"><div>Detections<strong id="count">—</strong></div><div>Top score<strong id="score">—</strong></div></div>
-<div class="row"><h3>Model</h3><span id="speed"></span></div>
-<select id="model" aria-label="Model"><option value="ANN">YOLO11n + Neural network</option><option value="Logistic regression">YOLO11n + Logistic regression</option><option value="YOLO11n">YOLO11n baseline</option><option value="Decision tree">YOLO11n + Decision tree</option></select>
-<div class="row"><label for="threshold">Score threshold</label><output id="level">33%</output></div>
-<input type="range" id="threshold" min="1" max="99" value="33">
-<div class="row scale"><span>More detections</span><span>Fewer detections</span></div>
-<hr>
-<div class="row"><h3>Detected objects</h3><button id="boxes" aria-pressed="true">Hide boxes</button></div>
-<div id="list">Preparing model…</div>
-</aside></div>
-<p id="message" role="alert"></p>
-</section>
-<section id="report" hidden>
-<div class="top"><div><small><i></i> MODEL EVALUATION</small><h1>Can a neural network improve detection?</h1></div></div>
-<article><h2>Detection results</h2><p id="split"></p>
-<div class="scroll"><table><thead><tr><th>Model</th><th>Cutoff</th><th>Precision</th><th>Recall</th><th>F1</th><th>TP</th><th>FP</th><th>FN</th></tr></thead><tbody></tbody></table></div>
-<p>Each model uses its best validation F1 threshold. A prediction counts once if its overlap with an unmatched label reaches 0.50 IoU.</p>
-<div class="finding">Logistic regression found 5 more potholes but raised 15 extra false alarms. The neural network gave the highest test F1, with two fewer false alarms than the baseline and the same recall.</div>
-</article>
-<article><h2>ANN learning curves</h2>
-<p>7 input features → 32 ReLU units → 16 ReLU units → 1 sigmoid score. Adam updated 801 parameters across 27 epochs. We restored epoch 7, when validation loss reached its minimum of 0.337.</p>
-<div class="plot"><b style="color:#126859">━ Training</b> &nbsp; <b style="color:#a05606">━ Validation</b> &nbsp; · &nbsp; Binary cross-entropy
-<svg viewBox="0 0 600 207" role="img" aria-label="Training and validation loss drop sharply, then validation loss starts increasing after epoch seven.">
-<path d="M24 30V175H576M24 105H576M24 46H576" stroke="#dededa" fill="none"/>
-<path d="M151 30V175" stroke="#6e7373" stroke-dasharray="4 4"/><g font-size="12"><text x="0" y="48">0.5</text><text x="0" y="108">0.4</text><text x="0" y="167">0.3</text><text x="24" y="195">1</text><text x="133" y="195">Epoch 7</text><text x="563" y="195">27</text></g>
-<g stroke-width="3" fill="none"><path id="curve0" stroke="#126859"/><path id="curve1" stroke="#c37413"/></g></svg></div>
-<p><b>Try it.</b> Lower the neural score threshold from 33% to 5%. On the test set that raised recall from 54.0% to 65.9% and increased false positives from 42 to 176.</p></article>
-<article><h2>Training pipeline</h2>
-<p><b>01 &nbsp; Prepare.</b> Resize RGB images to 320 × 320 and normalize pixel values. Group visually similar photos before splitting.</p>
-<p><b>02 &nbsp; Detect.</b> A pretrained YOLO11n proposes boxes. Suppress duplicates and extract seven features including location, shape and model scores.</p>
-<p><b>03 &nbsp; Learn.</b> Fit logistic regression, a depth-four decision tree and a neural network to predict which proposals overlap labeled potholes. Choose thresholds on validation images.</p>
-<p><b>04 &nbsp; Test.</b> Evaluate on the held-out split. The original YOLO training data may overlap this dataset. Night scenes, shadows and unfamiliar surfaces can give misleading results.</p>
-<a href="experiment.json" download>Download metrics and coefficients ↓</a></article>
-</section>
-<footer>Runs on your device · For classroom use only · Never use while driving <a href="credits.html">Data &amp; credits ↗</a></footer>
-</main>
-<script src="ort.wasm.min.js"></script><script src="app.js"></script>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0d0f12" />
+    <link rel="icon" href="mark.svg" />
+    <title>RoadSense AI · Road inspection</title>
+    <link rel="stylesheet" href="style.css?v=2" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <div class="logo">
+          <img src="mark.svg" width="35" height="35" alt="" />RoadSense
+          <em>AI</em>
+        </div>
+        <nav aria-label="Workspace">
+          <button class="active" id="lab" data-icon="monitor">Detector</button>
+          <button id="study" data-icon="chart">Analytics</button>
+          <button id="history" data-icon="history">History</button>
+        </nav>
+        <div class="inline">
+          <span id="state" role="status">Loading…</span
+          ><button
+            class="square"
+            id="prefs"
+            title="Settings"
+            aria-label="Settings"
+            data-icon="settings"
+          ></button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <section id="detector">
+        <div class="top">
+          <div><h1>Pothole detection</h1></div>
+          <div class="actions">
+            <button id="camera" data-icon="camera">Live camera</button>
+            <button id="upload" data-icon="upload" class="primary">
+              Upload media
+            </button>
+            <input id="file" hidden type="file" accept="video/*,image/*" />
+          </div>
+        </div>
+        <div id="message" role="alert"></div>
+        <div class="grid">
+          <div class="media">
+            <div id="screen">
+              <div class="stage">
+                <video playsinline muted preload="auto"></video
+                ><canvas
+                  width="960"
+                  height="540"
+                  aria-label="Road with detected potholes"
+                ></canvas>
+                <div id="source">Sample video</div>
+                <button
+                  class="onframe"
+                  id="save"
+                  title="Download annotated frame"
+                  aria-label="Download annotated frame"
+                  data-icon="save"
+                ></button>
+              </div>
+              <div class="controls">
+                <button
+                  id="play"
+                  data-icon="play"
+                  aria-label="Play or pause"
+                ></button
+                ><span id="clock">0:00 / 0:16</span
+                ><input
+                  id="seek"
+                  type="range"
+                  min="0"
+                  max="16"
+                  step=".01"
+                  value="0"
+                  aria-label="Video position"
+                /><button id="rate" title="Playback speed">1×</button
+                ><button
+                  id="full"
+                  data-icon="expand"
+                  aria-label="Toggle full screen"
+                ></button>
+              </div>
+            </div>
+            <div class="stats">
+              <div>
+                <i data-icon="monitor"></i>
+                <div><span>Detections</span><strong id="count">—</strong></div>
+              </div>
+              <div>
+                <i data-icon="cross"></i>
+                <div><span>Top score</span><strong id="score">—</strong></div>
+              </div>
+              <div>
+                <i data-icon="bolt"></i>
+                <div><span>Inference</span><strong id="speed">—</strong></div>
+              </div>
+            </div>
+          </div>
+          <aside>
+            <article class="config">
+              <div class="row">
+                <h2 data-icon="settings">Detection settings</h2>
+                <button id="default" class="text" data-icon="reset">
+                  Reset
+                </button>
+              </div>
+              <label for="model">Active model</label>
+              <div class="select" data-icon="chip">
+                <select id="model">
+                  <option value="ANN">YOLO11n + ANN</option>
+                  <option value="Logistic regression">
+                    YOLO11n + Logistic regression
+                  </option>
+                  <option value="YOLO11n">YOLO11n baseline</option>
+                  <option value="Decision tree">YOLO11n + Decision tree</option>
+                </select>
+              </div>
+              <div class="row">
+                <label for="threshold">Confidence threshold</label
+                ><output id="level">33%</output>
+              </div>
+              <input type="range" id="threshold" min="1" max="99" value="33" />
+              <div class="row switch">
+                <label for="boxes">Bounding boxes</label
+                ><button
+                  role="switch"
+                  id="boxes"
+                  aria-label="Bounding boxes"
+                  aria-checked="true"
+                ></button>
+              </div>
+            </article>
+            <article class="objects">
+              <div class="row">
+                <h2 data-icon="box">Detected potholes</h2>
+                <span id="total">0</span>
+              </div>
+              <div id="list">Preparing model…</div>
+            </article>
+          </aside>
+        </div>
+        <div class="row scenehead">
+          <h2 data-icon="film">Sample scenes</h2>
+          <button id="demo" class="text" data-icon="reset">
+            Replay sample
+          </button>
+        </div>
+        <div id="scenes"></div>
+      </section>
+      <section id="report" hidden>
+        <div class="top">
+          <h1>Model analytics</h1>
+          <a class="btn" href="experiment.json" download data-icon="save"
+            >Metrics</a
+          >
+        </div>
+        <div class="analytic">
+          <article class="metrics">
+            <div class="row">
+              <h2 data-icon="cross">Test performance</h2>
+              <small>100 images</small>
+            </div>
+            <div class="select" data-icon="chip">
+              <select id="compare" aria-label="Review model"></select>
+            </div>
+            <div id="rings"></div>
+            <div id="errors"></div>
+            <button class="primary" id="use" data-icon="monitor">
+              Use in detector
+            </button>
+          </article>
+          <article>
+            <div class="row"><h2 data-icon="layers">Model ranking</h2></div>
+            <div class="tabs" id="rank">
+              <button class="active" data-metric="f1">F1 score</button
+              ><button data-metric="precision">Precision</button
+              ><button data-metric="recall">Recall</button>
+            </div>
+            <div id="bars"></div>
+          </article>
+          <article class="loss">
+            <div class="row">
+              <h2 data-icon="spark">ANN training</h2>
+              <small>27 epochs</small>
+            </div>
+            <div class="legend">
+              <b>Training</b><b>Validation</b><span>Loss</span>
+            </div>
+            <svg
+              viewBox="0 0 600 207"
+              role="img"
+              aria-label="Binary cross-entropy loss per epoch"
+            >
+              <path
+                d="M36 30V175H576M36 105H576M36 46H576"
+                stroke="var(--line)"
+                fill="none"
+              />
+              <path
+                d="M161 30V175"
+                stroke="var(--muted)"
+                stroke-dasharray="4 4"
+              />
+              <g font-size="17" fill="var(--muted)">
+                <text y="48">0.5</text>
+                <text y="108">0.4</text>
+                <text y="167">0.3</text>
+                <text x="36" y="198">1</text>
+                <text x="115" y="198">Best · 7</text>
+                <text x="554" y="198">27</text>
+              </g>
+              <g stroke-width="4" fill="none">
+                <path id="curve0" stroke="var(--accent)" />
+                <path id="curve1" stroke="var(--mint)" />
+              </g>
+              <circle
+                id="marker"
+                r="7"
+                fill="var(--mint)"
+                stroke="var(--panel)"
+                stroke-width="3"
+              />
+            </svg>
+            <div class="row">
+              <span>Epoch <b id="epoch">7</b></span
+              ><b id="lossvalue"></b>
+            </div>
+            <input
+              type="range"
+              id="epochrange"
+              min="1"
+              max="27"
+              value="7"
+              aria-label="Inspect epoch"
+            />
+          </article>
+          <article class="dataset">
+            <div class="row">
+              <h2 data-icon="folder">Dataset</h2>
+              <small>665 images</small>
+            </div>
+            <div class="split">
+              <div></div>
+              <div></div>
+              <div></div>
+            </div>
+            <div class="row"><span>Training</span><b>465</b></div>
+            <div class="row"><span>Validation</span><b>100</b></div>
+            <div class="row"><span>Test</span><b>100</b></div>
+            <div class="row"><span>Training proposals</span><b>1,901</b></div>
+            <div class="row"><span>Matching IoU</span><b>0.50</b></div>
+          </article>
+        </div>
+      </section>
+      <section id="log" hidden>
+        <div class="top">
+          <h1>Session history</h1>
+          <div class="actions">
+            <button id="clear" data-icon="trash">Clear</button
+            ><button id="csv" class="primary" data-icon="save">
+              Export CSV
+            </button>
+          </div>
+        </div>
+        <div class="row filters">
+          <span id="logcount"></span
+          ><select id="filter" aria-label="Filter history">
+            <option>All frames</option>
+            <option>With detections</option>
+            <option>No detections</option>
+          </select>
+        </div>
+        <div id="gallery"></div>
+      </section>
+      <footer>
+        <span data-icon="lock">On-device processing</span
+        ><span>Academic demo · Never use while driving</span
+        ><a href="credits.html">Credits ↗</a>
+      </footer>
+    </main>
+    <dialog id="settings">
+      <div class="row">
+        <h2 data-icon="settings">Settings</h2>
+        <button
+          class="square"
+          data-close
+          data-icon="close"
+          aria-label="Close"
+        ></button>
+      </div>
+      <div class="row switch">
+        <label for="record">Session history</label
+        ><button
+          role="switch"
+          id="record"
+          aria-label="Session history"
+          aria-checked="true"
+        ></button>
+      </div>
+      <small
+        >Keep up to 120 snapshots in this tab, one per video second. Refresh to
+        erase.</small
+      >
+      <div class="row switch">
+        <label for="labels">Show box scores</label
+        ><button
+          role="switch"
+          id="labels"
+          aria-label="Show box scores"
+          aria-checked="true"
+        ></button>
+      </div>
+      <div class="row switch">
+        <label for="light">Light appearance</label
+        ><button
+          role="switch"
+          id="light"
+          aria-label="Light appearance"
+          aria-checked="false"
+        ></button>
+      </div>
+    </dialog>
+    <dialog id="review">
+      <div class="row">
+        <h2>Frame preview</h2>
+        <button
+          class="square"
+          data-close
+          data-icon="close"
+          aria-label="Close"
+        ></button>
+      </div>
+      <img id="still" alt="Session frame" />
+      <div class="row">
+        <span id="detail"></span
+        ><a id="download" class="btn" download="roadsense.jpg" data-icon="save"
+          >Save</a
+        >
+      </div>
+    </dialog>
+    <dialog id="confirm">
+      <h2>Clear session history?</h2>
+      <p>All snapshots in this tab will be removed.</p>
+      <div class="actions">
+        <button data-close>Cancel</button
+        ><button id="erase" class="primary">Clear history</button>
+      </div>
+    </dialog>
+    <script src="icons.js?v=2"></script>
+    <script src="ort.wasm.min.js"></script>
+    <script src="app.js?v=2"></script>
+  </body>
 </html>

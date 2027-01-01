@@ -2,7 +2,7 @@
 ## Demo ka order
 1. Sample play karo. Frame pause karke baseline aur ANN compare karo.
 2. Threshold 33% se 5% tak lao. Samjhao ke weak predictions bhi dikhne lagti hain.
-3. Experiment tab mein held-out results aur learning curves dikhao.
+3. Analytics mein model rankings aur ANN training curves dikhao. History se CSV export karo.
 4. VS Code mein ML ke liye evaluate.py aur ANN ke liye neural.py kholo.
 
 ## Common questions

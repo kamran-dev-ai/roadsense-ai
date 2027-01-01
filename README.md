@@ -12,12 +12,12 @@ python run.py
 
 On Windows, `py run.py` also works. A browser tab opens automatically. Python 3 is the only prerequisite for serving the bundled detector. Use a recent browser with WebAssembly SIMD. Opening index.html directly from the filesystem will block model loading.
 
-1. Play the 12-second sample or upload a road image or video. An H.264 MP4 works in most browsers.
+1. Play the 16-second sample or upload a road image or video. An H.264 MP4 works in most browsers.
 2. Pause on a pothole. Switch between YOLO11n, logistic regression, decision tree and the ANN. Changing model restores its validation threshold.
 3. Adjust the score slider, hide boxes or save a labeled PNG. Counts refer to the current frame, not unique potholes throughout the clip.
-4. Open **Experiment** to show the results table and training curves. Camera mode requires localhost or HTTPS and browser permission. Use recorded footage or a stationary camera. Never use this demo while driving.
+4. Open **Analytics** to rank models, inspect loss at each epoch and activate the selected detector. In **History**, review sampled frames and export filtered results as CSV. Camera mode requires localhost or HTTPS and browser permission. Use recorded footage or a stationary camera. Never use this demo while driving.
 
-Input media stays in your browser. The browser analyzes sampled frames as fast as the device allows. Browser resizing and video compression can change predictions slightly.
+History keeps up to 120 snapshots in memory, sampling once per analyzed video second. Use Settings to disable logging. Refresh the page to clear the session. Input media stays in your browser. The browser analyzes sampled frames as fast as the device allows. Browser resizing and video compression can change predictions slightly.
 
 ## Experiment report
 The frozen detector is [tahaUgan's 320-pixel YOLO11n](https://huggingface.co/tahaUgan/pothole-yolo11n). Its weights were supplied pretrained. We trained the second stage ourselves using the [Make ML Potholes Dataset via Andrew MVD](https://www.kaggle.com/datasets/andrewmvd/pothole-detection). The dataset has 665 labeled images. Similar images are grouped by 64-bit difference hash within Hamming distance five before a seeded group split. We used 465 training, 100 validation and 100 test images. Hash grouping cannot guarantee independent scenes or exclude overlap with YOLO pretraining.
@@ -62,9 +62,10 @@ python train.py potholes.zip
 python evaluate.py
 ```
 
-The original images are not bundled. The cached records contain filenames, normalized truth boxes, proposed boxes, feature vectors and hashes. Run render_demo.py with FFmpeg and DejaVu Sans installed to regenerate RoadSense-demo.mp4. For a static deployment the output directory is public. The included vercel.json specifies that folder.
+The full collection of original images is not bundled. The cached records contain filenames, normalized truth boxes, proposed boxes, feature vectors and hashes. Run render_demo.py with FFmpeg and DejaVu Sans installed to regenerate RoadSense-demo.mp4. For a static deployment the output directory is public. The included vercel.json specifies that folder.
 
 ## Credits
 - Pretrained 320 ONNX model by tahaUgan, CC BY 4.0 per its model card. Microsoft ONNX Runtime Web 1.20.1 under the included MIT license.
 - Make ML, Potholes Dataset, via Andrew MVD. [Database Contents License v1.0](https://opendatacommons.org/licenses/dbcl/1.0/). Cached features are derived from this dataset.
-- The example is a pan-and-zoom montage of four still images, not a continuous dashcam recording. [Dataset_90](https://universe.roboflow.com/imacs-pothole-detection-wo8mu/pothole-detection-irkz9) via [keremberke](https://huggingface.co/datasets/keremberke/pothole-segmentation), images 0012, 0026, 0018 and 0031 cropped and zoomed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The annotated version adds actual frame-by-frame ANN predictions.
+- The example is a pan-and-zoom montage of four still images, not a continuous dashcam recording. [Dataset_90](https://universe.roboflow.com/imacs-pothole-detection-wo8mu/pothole-detection-irkz9) via [keremberke](https://huggingface.co/datasets/keremberke/pothole-segmentation), images 0026 and 0018 cropped and zoomed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The highway and forest scenes use Make ML photos 167 and 251 (DbCL v1.0). These examples are for illustration only. The annotated version adds frame-by-frame ANN predictions.
+- Inter variable font by Rasmus Andersson and contributors (SIL Open Font License 1.1, included).
