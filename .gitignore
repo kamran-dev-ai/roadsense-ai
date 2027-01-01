@@ -1,0 +1,6 @@
+__pycache__/
+.venv/
+.vercel/
+.env*
+.ipynb_checkpoints/
+*.zip
