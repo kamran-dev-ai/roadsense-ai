@@ -138,7 +138,7 @@ function paint() {
     10,
     Math.round(W / (canvas.clientWidth < 500 ? 37 : 46)),
   )
-  refreshHUD(found)
+  $('savePoint').disabled = $('save').disabled = $('duel').disabled = false
   const used = []
   ctx.lineWidth = Math.max(1.4, (size / 7) * Number($('weight').value))
   ctx.font = 'bold ' + size + 'px Arial'

@@ -1,4 +1,4 @@
-"""Run from VS Code with Python 3. No pip packages needed for the browser demo."""
+"""Serve the browser application on localhost using the Python standard library."""
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from functools import partial
 from pathlib import Path

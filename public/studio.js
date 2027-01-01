@@ -139,12 +139,6 @@ function outline(c, x, y, w, h) {
     }
   c.stroke()
 }
-function refreshHUD(found) {
-  $('savePoint').disabled = $('save').disabled = $('duel').disabled = false
-  $('hudModel').textContent = $('model').selectedOptions[0].textContent.trim()
-  $('hudCount').textContent = found.length + ' detected'
-  $('hudScore').textContent = 'Top score  ' + $('score').textContent
-}
 function inspectBox(b, i) {
   if (!stream) video.pause()
   const W = frame.width,
@@ -368,37 +362,16 @@ function step(seconds) {
 }
 $('back').onclick = () => step(-0.5)
 $('forward').onclick = () => step(0.5)
-const exitPresentation = () => {
-  $('screen').classList.remove('presenting', 'expanded')
+const exitFullScreen = () => {
+  $('screen').classList.remove('expanded')
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
 }
-$('leave').onclick = exitPresentation
-$('present').onclick = () => {
-  $('screen').classList.add('presenting')
-  $('full').click()
-}
-$('full').addEventListener(
-  'click',
-  () => {
-    if (
-      !$('screen').classList.contains('expanded') &&
-      !document.fullscreenElement
-    )
-      return
-    if (document.fullscreenElement) $('screen').classList.remove('presenting')
-  },
-  true,
-)
-document.addEventListener('fullscreenchange', () => {
-  if (!document.fullscreenElement) $('screen').classList.remove('presenting')
-})
 const shortcuts = [
   ['Play / pause', 'Space'],
   ['Step 0.5 seconds', '←  →'],
   ['Toggle boxes', 'B'],
   ['Save snapshot', 'S'],
   ['Compare models', 'C'],
-  ['Presentation', 'P'],
   ['Full screen', 'F'],
   ['Exit', 'Esc'],
 ]
@@ -419,7 +392,7 @@ window.addEventListener('keydown', (e) => {
   )
     return
   if (e.key === 'Escape') {
-    exitPresentation()
+    exitFullScreen()
     return
   }
   if ($('detector').hidden || e.target.matches('input,select,textarea')) return
@@ -438,14 +411,11 @@ window.addEventListener('keydown', (e) => {
     b: 'boxes',
     s: 'savePoint',
     c: 'duel',
-    p: 'present',
     f: 'full',
   }[key]
   if (!id) return
   e.preventDefault()
-  if (key === 'c') exitPresentation()
-  if (key === 'p' && $('screen').classList.contains('presenting'))
-    return exitPresentation()
+  if (key === 'c') exitFullScreen()
   $(id).click()
 })
 
@@ -491,7 +461,7 @@ $('recVideo').onclick = async () => {
       $('clipDownload').download =
         'RoadSense-recording.' + (type.includes('mp4') ? 'mp4' : 'webm')
       $('outputVideo').src = $('clipDownload').href = clipURL
-      exitPresentation()
+      exitFullScreen()
       $('clip').showModal()
     }
     recorder.start(1000)

@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#0d0f12" />
     <link rel="icon" href="mark.svg" />
     <title>RoadSense AI · Road inspection</title>
-    <link rel="stylesheet" href="style.css?v=3" />
+    <link rel="stylesheet" href="style.css?v=4" />
   </head>
   <body>
     <header>
@@ -52,8 +52,7 @@
             <h1>Pothole detection</h1>
           </div>
           <div class="actions">
-            <button id="present" data-icon="expand">Present</button
-            ><button id="camera" data-icon="camera">Live camera</button>
+            <button id="camera" data-icon="camera">Live camera</button>
             <button id="upload" data-icon="upload" class="primary">
               Upload media
             </button>
@@ -79,16 +78,6 @@
                   aria-label="Download annotated frame"
                   data-icon="save"
                 ></button>
-              </div>
-              <div id="hud">
-                <div class="row">
-                  <b data-icon="monitor">RoadSense AI</b
-                  ><button id="leave" data-icon="close">Exit</button>
-                </div>
-                <div class="hudStats">
-                  <span id="hudModel"></span><span id="hudCount"></span
-                  ><span id="hudScore"></span>
-                </div>
               </div>
               <div class="controls">
                 <button
@@ -383,7 +372,7 @@
       </section>
       <footer>
         <span data-icon="lock">On-device processing</span
-        ><span>Academic demo · Never use while driving</span
+        ><span>Never use while driving</span
         ><a href="credits.html">Credits ↗</a>
       </footer>
     </main>
@@ -550,7 +539,7 @@
     </dialog>
     <script src="icons.js?v=3"></script>
     <script src="ort.wasm.min.js"></script>
-    <script src="app.js?v=3"></script>
-    <script src="studio.js?v=3"></script>
+    <script src="app.js?v=4"></script>
+    <script src="studio.js?v=4"></script>
   </body>
 </html>
